@@ -1,0 +1,445 @@
+# The web configurator, built from the same sources the MakerWorld customizer
+# reads. The parameters and their dropdowns come from the customizer
+# annotations in the .scad files, so a new part shows up here by itself.
+#
+# What this file adds on top is presentation only: which sections start open,
+# which parameters are relevant for the chosen category, and a colour picker.
+#
+# Built and published by .github/workflows/web-configurator.yml.
+
+[project]
+name = "Label Generator for Gridfinity"
+uri = "https://github.com/laurensguijt/Label-Generator-Gridfinity"
+# The generator has no colour input, so upgrade the two hex fields into a
+# picker. Purely additive: if the fields are not found, the text stays usable.
+# Two presentation touches the generator has no setting for. Both are additive
+# and defensive: if the page ever changes shape, the form stays as it was.
+#   1. a colour picker next to the two hex colour fields
+#   2. hiding a section heading when everything under it is hidden anyway
+#   3. the DroidFX look (masthead, cards, colours), from the DroidFX app and Frame Builder
+head-extra = '''
+<script>
+(function () {
+    var hex = /^#[0-9a-fA-F]{6}$/;
+
+    function addColourPickers() {
+        ["Label_color", "Content_color"].forEach(function (name) {
+            try {
+                var field = document.getElementById("parameter_" + name);
+                if (!field || field.dataset.hasPicker) return;
+                field.dataset.hasPicker = "1";
+
+                var picker = document.createElement("input");
+                picker.type = "color";
+                picker.setAttribute("aria-label", name.replace("_", " "));
+                picker.className = "form-control form-control-color";
+                picker.style.flex = "0 0 auto";
+                picker.style.width = "3rem";
+                picker.value = hex.test(field.value) ? field.value : "#000000";
+
+                picker.addEventListener("input", function () {
+                    field.value = picker.value;
+                    field.dispatchEvent(new Event("input", {bubbles: true}));
+                    field.dispatchEvent(new Event("change", {bubbles: true}));
+                });
+                field.addEventListener("change", function () {
+                    if (hex.test(field.value)) picker.value = field.value;
+                });
+
+                field.parentNode.insertBefore(picker, field);
+            } catch (e) {
+                /* leave the plain text field alone */
+            }
+        });
+    }
+
+    // A section whose parameters are all hidden for the current choice leaves
+    // an empty heading behind, so fold the heading away with them. Only write
+    // when the value really changes, otherwise the observer below keeps
+    // waking itself up.
+    function hideEmptySections() {
+        try {
+            document.querySelectorAll("h3.group-header:not([data-bs-target='#dfx-about'])").forEach(function (heading) {
+                var selector = heading.getAttribute("data-bs-target");
+                var body = selector && document.querySelector(selector);
+                if (!body) return;
+                var hasVisibleField = Array.prototype.some.call(
+                    body.querySelectorAll("[id^=parameter_]"),
+                    function (field) {
+                        var row = field.closest(".col-12") || field.parentElement;
+                        return row && getComputedStyle(row).display !== "none";
+                    });
+                var wanted = hasVisibleField ? "" : "none";
+                // with the DroidFX cards the whole card goes, not just its heading
+                var box = heading.closest(".dfx-card") || heading;
+                if (box.style.display !== wanted) box.style.display = wanted;
+            });
+        } catch (e) {
+            /* leave every heading visible */
+        }
+    }
+
+    var scheduled = false;
+    function refresh() {
+        if (scheduled) return;
+        scheduled = true;
+        setTimeout(function () {
+            scheduled = false;
+            addColourPickers();
+            hideEmptySections();
+        }, 0);
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        refresh();
+
+        // The generator decides which fields to show after its own start up,
+        // so watching the form is more reliable than running once. Writing
+        // only real changes above keeps this from looping.
+        try {
+            new MutationObserver(refresh).observe(document.body, {
+                attributes: true,
+                attributeFilter: ["style", "class"],
+                childList: true,
+                subtree: true
+            });
+        } catch (e) {
+            /* fall back to the events below */
+        }
+
+        document.addEventListener("change", refresh);
+        document.addEventListener("input", refresh);
+    });
+})();
+</script>
+
+<!-- DroidFX look: the tokens of DroidFX's data/style.css and the shapes of the
+     MCU Frame Builder (mech/app/mcu-frame-builder.html). Dark only, as both
+     are: system type, mono for technical values, 14px cards, underline tabs,
+     cyan accent. Everything here restyles the generated page from the
+     outside; if the page ever changes shape the form still works, it just
+     looks plainer. -->
+<meta name="theme-color" content="#0b0d11">
+<style>:root { --dfx-wordmark: url("data:image/png;base64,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"); }</style>
+<style>
+:root, :root[data-bs-theme], [data-bs-theme="light"], [data-bs-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0b0d11; --panel: #14171d; --border: #262b33;
+    --text: #e8eaef; --text-dim: #9098a8; --dim: #5c6474;
+    --accent: #00d9f5; --accent-contrast: #062024; --blue-active: #0a3f49;
+    --accent-wash: rgba(0,217,245,.1); --accent-line: rgba(0,217,245,.45);
+    --pill: #191c22; --pill-border: #2c313b; --well: #07080b;
+    --err: #ff6b6b; --gold: #ffb000;
+    --mono: ui-monospace, "SF Mono", Consolas, Menlo, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+    /* the generated page's own variables */
+    --page-bg: var(--bg); --page-fg: var(--text); --border-color: var(--border);
+    --customizer-modified-bg: var(--accent-wash); --render-log-bg: var(--well);
+
+    /* Bootstrap's */
+    --bs-body-bg: var(--bg); --bs-body-color: var(--text);
+    --bs-body-font-family: var(--sans); --bs-body-font-size: 14px;
+    --bs-border-color: var(--pill-border); --bs-secondary-color: var(--text-dim);
+    --bs-tertiary-bg: var(--pill); --bs-secondary-bg: var(--pill);
+    --bs-emphasis-color: var(--text); --bs-heading-color: var(--text);
+    --bs-link-color: var(--accent); --bs-link-color-rgb: 0,217,245;
+    --bs-link-hover-color: var(--text); --bs-link-hover-color-rgb: 232,234,239;
+    --bs-primary: var(--accent); --bs-primary-rgb: 0,217,245;
+    --bs-focus-ring-color: rgba(0,217,245,.35);
+}
+
+html, body { background: var(--bg); color: var(--text); font-family: var(--sans);
+    font-size: 14px; -webkit-font-smoothing: antialiased; }
+body { grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
+:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+a { color: var(--accent); }
+a:hover { color: var(--text); }
+
+/* ---- masthead: wordmark, the app's name, a state pill ---- */
+.dfx-mast { grid-column: 1 / -1; z-index: 20; background: rgba(11,13,17,.92);
+    border-bottom: 1px solid var(--border); }
+.dfx-mastwrap { min-height: 60px; display: flex; flex-wrap: wrap; align-items: center;
+    gap: 6px 22px; padding: 0 24px; }
+.dfx-brand { flex: none; display: block; height: 22px; aspect-ratio: 600 / 76;
+    background: var(--dfx-wordmark) left center / contain no-repeat; }
+.dfx-appname { flex: none; padding-left: 22px; border-left: 1px solid var(--border); }
+.dfx-appname h1 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.2px;
+    line-height: 1.3; color: var(--text); }
+.dfx-appname .sub { font: 11.5px/1.4 var(--mono); color: var(--text-dim); }
+.dfx-spacer { flex: 1 1 0; }
+.dfx-state { font: 11.5px var(--mono); color: var(--text-dim); background: var(--pill);
+    border: 1px solid var(--pill-border); border-radius: 999px; padding: 5px 12px;
+    white-space: nowrap; }
+.dfx-state b { color: var(--accent); font-weight: 600; }
+
+/* ---- the preview: a sunk well with the toolbar on top ---- */
+#pane-left { margin: 16px 8px 16px 16px; background: var(--well);
+    border: 1px solid var(--border); border-radius: 14px; overflow: hidden; min-height: 0; }
+#model { background-color: var(--well); --poster-color: transparent; }
+#controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    padding: 12px; left: 0; right: 0; z-index: 5; }
+#controls #render-error { flex-basis: 100%; }
+.spinner-border { color: var(--accent); }
+
+/* ---- the settings column: one card per section ---- */
+#pane-right { margin: 0; padding: 16px 16px 24px 8px; border-left: 0;
+    background: var(--bg); display: block; overflow-y: auto; min-height: 0; }
+#pane-right > * { width: auto; max-width: none; }
+.dfx-card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    margin-bottom: 12px; padding: 0 16px; }
+.dfx-card > .collapse > .col-12, .dfx-card > .collapsing > .col-12 { padding: 0; }
+.dfx-card > .collapse.show, .dfx-card > .collapsing { padding-bottom: 6px; }
+h3.group-header { font: 11px var(--mono); letter-spacing: .08em; text-transform: uppercase;
+    color: var(--dim); margin: 0; padding: 14px 0; display: flex; align-items: center;
+    gap: 8px; }
+h3.group-header:hover { color: var(--text); }
+h3.group-header:not(.collapsed) { color: var(--text-dim); }
+h3.group-header svg { width: 14px; height: 14px; flex: none; }
+
+.dfx-about { color: var(--text-dim); font-size: 12.5px; line-height: 1.55; padding: 0 0 12px; }
+.dfx-about > :first-child { margin-top: 0; }
+.input-group-text { border-radius: 8px 0 0 8px; }
+.dfx-about p { margin: 0 0 8px; }
+.dfx-about b, .dfx-about strong { color: var(--text); font-weight: 600; }
+
+/* ---- fields ---- */
+#pane-right label { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+#pane-right label .form-text { display: inline-block; font-size: 12px; font-weight: 400;
+    line-height: 1.45; color: var(--text-dim); margin-top: 2px; }
+#pane-right .mb-3 { margin-bottom: 14px !important; }
+.form-control, .form-select, .input-group-text {
+    background-color: var(--pill); color: var(--text); border-color: var(--pill-border);
+    font-size: 13px; border-radius: 8px; }
+.form-control, .form-select[id^="parameter_"] { font-family: var(--mono); font-size: 12.5px; }
+.form-control:focus, .form-select:focus { background-color: var(--pill); color: var(--text);
+    border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.form-select option { background: var(--panel); color: var(--text); }
+.form-control-color { padding: 4px; }
+.customizer-group.is-modified .form-control,
+.customizer-group.is-modified .form-select,
+.customizer-group.is-modified .input-group-text { border-color: var(--accent-line); }
+.form-check-input { background-color: var(--pill); border-color: var(--pill-border); }
+.form-check-input:checked { background-color: var(--accent); border-color: var(--accent); }
+.form-range { accent-color: var(--accent); }
+.form-range::-webkit-slider-thumb { background: var(--accent); }
+.form-range::-webkit-slider-runnable-track { background: var(--pill-border); }
+
+/* ---- buttons, as the Frame Builder's .btn ---- */
+.btn { font-size: 13px; font-weight: 600; padding: 8px 15px; border-radius: 9px;
+    border: 1px solid var(--pill-border); background: var(--pill); color: var(--text);
+    box-shadow: none; }
+.btn:hover:not(:disabled), .btn:focus-visible { border-color: var(--accent); color: var(--accent);
+    background: var(--pill); }
+.btn-primary, .btn-primary:focus { background: var(--accent); border-color: var(--accent);
+    color: var(--accent-contrast); }
+.btn-primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08);
+    color: var(--accent-contrast); }
+.btn:disabled, .btn.disabled { opacity: .45; background: var(--pill); color: var(--text-dim); }
+label.btn { display: inline-flex; align-items: center; gap: 7px; margin: 0; }
+label.btn .form-check-input { margin: 0; }
+.customizer-reset { padding: 0 10px; border-radius: 0 8px 8px 0; color: var(--text-dim); }
+.customizer-reset:disabled { opacity: .35; }
+.btn-outline-danger { background: transparent; border-color: var(--err); color: var(--err); }
+.btn-outline-danger:hover:not(:disabled) { background: rgba(255,107,107,.12); color: var(--err);
+    border-color: var(--err); }
+.alert-danger { background: rgba(255,107,107,.12); border: 1px solid rgba(255,107,107,.6);
+    color: #ffd0d0; border-radius: 10px; }
+
+/* ---- dialogs (Profiles, the render log) ---- */
+.modal-content { background: var(--panel); color: var(--text); border: 1px solid var(--border);
+    border-radius: 14px; }
+.modal-header, .modal-footer { border-color: var(--border); }
+.modal-title { font-size: 15px; font-weight: 600; }
+.btn-close { filter: invert(1) grayscale(1) brightness(1.6); }
+pre, code { font-family: var(--mono); }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--pill-border); border-radius: 10px;
+    border: 2px solid var(--bg); }
+::-webkit-scrollbar-track { background: transparent; }
+
+@media only screen and (max-width: 992px) {
+    body { overflow: auto; }
+    #pane-left { margin: 12px; width: auto; }
+    #pane-right { padding: 0 12px 24px; }
+    .dfx-appname { border-left: 0; padding-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<script>
+(function () {
+    // Dark only, as DroidFX is. The page picks light or dark from the system;
+    // this runs after it and wins, now and whenever the system changes.
+    function dark() { document.documentElement.setAttribute("data-bs-theme", "dark"); }
+    dark();
+    try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", dark); } catch (e) {}
+
+    function masthead() {
+        if (document.querySelector(".dfx-mast")) return;
+        var head = document.createElement("header");
+        head.className = "dfx-mast";
+        head.innerHTML =
+            '<div class="dfx-mastwrap">' +
+              '<span class="dfx-brand" role="img" aria-label="DroidFX"></span>' +
+              '<div class="dfx-appname"><h1>Label Generator</h1>' +
+                '<div class="sub">Gridfinity &middot; bin labels</div></div>' +
+              '<div class="dfx-spacer"></div>' +
+              // tools/install_catalog.py moves this page to classic.html behind the Catalog app
+              (/classic\.html$/.test(location.pathname)
+                  ? '<a class="btn" href="index.html">&larr; Catalog</a>' : '') +
+              '<div class="dfx-state"><b>Local</b> &middot; nothing uploaded</div>' +
+            '</div>';
+        document.body.insertBefore(head, document.body.firstChild);
+        document.title = "Label Generator · DroidFX";
+    }
+
+    // Each "h3 + its collapse body" becomes one card. A section can come out
+    // twice with the same id (Batch exporter does: the switch, then the list
+    // it shows), so the second one's fields join the first card.
+    function cards() {
+        var seen = {};
+        document.querySelectorAll("#pane-right h3.group-header").forEach(function (h) {
+            if (h.parentElement.classList.contains("dfx-card")) return;
+            var sel = h.getAttribute("data-bs-target");
+            var next = h.nextElementSibling;
+            var body = (next && next.classList.contains("collapse")) ? next
+                     : (sel && document.querySelector(sel));
+            if (sel && seen[sel] && body) {
+                while (body.firstChild) seen[sel].appendChild(body.firstChild);
+                body.remove();
+                h.remove();
+                return;
+            }
+            if (sel && body) seen[sel] = body;
+            var card = document.createElement("section");
+            card.className = "dfx-card";
+            h.parentNode.insertBefore(card, h);
+            card.appendChild(h);
+            if (body) card.appendChild(body);
+        });
+    }
+
+    // The generator's intro text (and the "Other generators" line, which the
+    // tabs replace) goes into an About card at the end of the column.
+    function about() {
+        var pane = document.getElementById("pane-right");
+        if (!pane || pane.querySelector(".dfx-about-card")) return;
+        var loose = [];
+        Array.prototype.forEach.call(pane.childNodes, function (n) {
+            if (n.nodeType === 1 && n.classList.contains("dfx-card")) return;
+            if (n.nodeType === 1 && n.tagName === "H3") return;
+            loose.push(n);
+        });
+        var card = document.createElement("section");
+        card.className = "dfx-card dfx-about-card";
+        card.innerHTML = '<h3 class="group-header collapsed" data-bs-toggle="collapse" ' +
+            'data-bs-target="#dfx-about" aria-expanded="false">About</h3>' +
+            '<div class="collapse" id="dfx-about"><div class="dfx-about"></div></div>';
+        var box = card.querySelector(".dfx-about");
+        loose.forEach(function (n) { box.appendChild(n); });
+        // drop the "Other generators: ..." tail, the tabs do that now
+        var walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+        var t, cut = null;
+        while ((t = walker.nextNode())) if (/Other generators/.test(t.nodeValue)) { cut = t; break; }
+        if (cut) {
+            cut.nodeValue = cut.nodeValue.replace(/Other generators:?[\s\S]*$/, "");
+            var n = cut.nextSibling;
+            while (n) { var next = n.nextSibling; n.parentNode.removeChild(n); n = next; }
+        }
+        Array.prototype.forEach.call(box.querySelectorAll("p"), function (p) {
+            if (!p.textContent.trim() && !p.querySelector("a,img")) p.remove();
+        });
+        pane.appendChild(card);
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        try { masthead(); } catch (e) { /* keep the page as it was */ }
+        try { cards(); } catch (e) {}
+        try { about(); } catch (e) {}
+    });
+})();
+</script>
+'''
+
+[openscad]
+# Embeds the fonts installed on the build machine, see the workflow
+font-source = "system"
+
+[model-template.default]
+# Show the label in the colours the model asks for, not a single grey
+preview-style = "colors"
+description-extra-html = """
+<p>This runs entirely in your browser, nothing is uploaded. The preview uses the
+label and content colours you pick. <b>Save STL</b> gives a plain single-colour
+file (print it with a filament change at the first layer above the label
+surface). <b>Save 3MF (colour)</b> gives a two colour file for Bambu Studio and
+OrcaSlicer, the label as filament 1 and the icon and text as filament 2, with
+nothing to paint in the slicer. Other slicers read it as a plain single colour
+model. For a flat label choose Flush Text.</p>
+<p>Chinese and Korean fonts are not bundled here because of their size. Use the
+<a href="https://makerworld.com/en/models/769441#profileId-705079">MakerWorld
+customizer</a> for those.</p>
+"""
+
+[[model]]
+file = "gridfinity_bin_label.scad"
+index = true
+# Name the download after the label, not after the source file
+export-file-stem = { js = "(diameter + (hardware_length > 0 ? 'x' + hardware_length : '')).replace(/[^A-Za-z0-9._-]+/g, '-')" }
+
+# Only the section for the chosen category is relevant, the rest is noise
+[model.param-metadata.Head]
+display-condition = { js = "Category == 'Bolt'" }
+[model.param-metadata.Drive]
+display-condition = { js = "Category == 'Bolt' && Head != 'Hex head'" }
+[model.param-metadata.Tip]
+display-condition = { js = "Category == 'Bolt' && Head != 'Grub screw'" }
+[model.param-metadata.Nut_type]
+display-condition = { js = "Category == 'Nut'" }
+[model.param-metadata.Washer_type]
+display-condition = { js = "Category == 'Washer'" }
+[model.param-metadata.Standoff_type]
+display-condition = { js = "Category == 'Standoff'" }
+[model.param-metadata.Furniture_type]
+display-condition = { js = "Category == 'Furniture'" }
+[model.param-metadata.Bearing_type]
+display-condition = { js = "Category == 'Bearing'" }
+[model.param-metadata.Magnet_type]
+display-condition = { js = "Category == 'Magnet'" }
+[model.param-metadata.Other_type]
+display-condition = { js = "Category == 'Other'" }
+
+# The custom text lines only do something for the Custom text part
+[model.param-metadata.custom_text]
+display-condition = { js = "Category == 'Other' && Other_type == 'Custom text'" }
+[model.param-metadata.custom_text_line2]
+display-condition = { js = "Category == 'Other' && Other_type == 'Custom text'" }
+
+# Nuts, washers and plain text have no length to show
+[model.param-metadata.hardware_length]
+display-condition = { js = "!(Category == 'Nut' || (Category == 'Washer' && Washer_type != 'Spacer') || (Category == 'Other' && Other_type == 'Custom text') || Category == 'Bearing' || (Category == 'Magnet' && Magnet_type == 'Sphere'))" }
+[model.param-metadata.Icon_length]
+display-condition = { js = "Category == 'Bolt' || Category == 'Standoff' || Category == 'Furniture' || (Category == 'Magnet' && Magnet_type != 'Sphere') || (Category == 'Washer' && Washer_type == 'Spacer') || (Category == 'Other' && (Other_type == 'Threaded rod' || Other_type == 'Compression spring'))" }
+
+# Raised text height only matters for raised text
+[model.param-metadata.raised_text_height]
+display-condition = { js = "text_type == 'Raised Text'" }
+
+# Meaningless here: the batch exporter renders a fixed list from the source,
+# and the legacy field exists for presets saved with much older versions.
+[model.param-metadata.batch_export]
+display-condition = { fixed = false }
+[model.param-metadata.Component]
+display-condition = { fixed = false }
+
+# Start on the part and the label, leave the rest folded away
+[model.tab-metadata."Text customization"]
+collapsed = true
+[model.tab-metadata."Settings for nerds"]
+collapsed = true
+description-collapsible-html = "<p>Dimensions of the label itself. The defaults fit Pred's bins.</p>"
+[model.tab-metadata."Batch exporter"]
+collapsed = true
+[model.tab-metadata."Legacy"]
+collapsed = true

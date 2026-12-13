@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- Label Generator, Catalog. Pick a part, tick its sizes in a grid, collect
+     the labels in a tray and export the tray as one plate. Installed in place
+     of the generated form by tools/install_catalog.py. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0d11">
+<title>Label Generator · DroidFX</title>
+<link rel="stylesheet" href="catalog/app.css">
+<!-- async: the app must never wait for the 3D viewer (module scripts otherwise
+     run in order; when this came from a CDN, a slow CDN left the page empty) -->
+<script type="module" async src="catalog/vendor/model-viewer/model-viewer.min.js"></script>
+<script>
+  // If the app has not drawn its categories a while after loading, say so
+  // instead of leaving empty cards.
+  window.addEventListener("load", function () {
+    setTimeout(function () {
+      if (document.querySelector(".railbtn") || document.getElementById("startFail")) return;
+      var box = document.getElementById("rail");
+      if (box) box.innerHTML = '<p id="startFail" class="hint" style="padding:0 10px;margin:0">' +
+        'The app did not start. Reload the page (Ctrl+R).</p>';
+    }, 8000);
+  });
+</script>
+</head>
+<body>
+<header class="mast">
+  <img class="brand" src="catalog/droidfx-wordmark.png" alt="DroidFX">
+  <div class="appname">
+    <h1>Label Generator</h1>
+    <div class="sub">Pick a part, tick its sizes, collect them in the tray</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="state"><b>Local</b> · nothing uploaded</div>
+</header>
+
+<div class="cols">
+  <div class="side">
+    <nav class="card rail" aria-label="Category">
+      <h2 class="cap">Category</h2>
+      <div id="rail" class="railbtns"></div>
+    </nav>
+
+    <section class="card custom" aria-label="Customization">
+      <div class="cardhead">
+        <h2 class="cap">Customization</h2>
+        <div class="spacer"></div>
+        <button type="button" class="btn sm" id="customReset" title="Back to the defaults of the .scad" disabled>Reset</button>
+      </div>
+      <div id="custom"></div>
+      <p class="hint customnote" id="customNote" aria-live="polite"></p>
+    </section>
+  </div>
+
+  <main class="main">
+    <section class="card">
+      <h2 class="cap" id="partTitle">Part</h2>
+      <div class="tiles" id="tiles"></div>
+      <div class="opts" id="opts"></div>
+    </section>
+
+    <section class="card">
+      <div class="cardhead">
+        <h2 class="cap" id="sizeTitle">Sizes</h2>
+        <div class="spacer"></div>
+        <span class="hint" id="sizeHint"></span>
+      </div>
+      <div class="gridwrap"><div id="grid"></div></div>
+      <form class="adder" id="adder" autocomplete="off"></form>
+      <div class="legend mono" id="legend">
+        <span><i class="sw on"></i> in the tray</span>
+        <span><i class="sw had"></i> in the tray as another type</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="cardhead">
+        <h2 class="cap">Preview</h2>
+        <span class="pvname" id="pvName">Tick a size to see its label</span>
+        <div class="spacer"></div>
+        <div class="seg" role="group" aria-label="Preview">
+          <button type="button" id="pvLabel" class="on">Label</button>
+          <button type="button" id="pvPlate">Plate</button>
+        </div>
+      </div>
+      <div class="well">
+        <model-viewer id="viewer" camera-controls interaction-prompt="none" orientation="0deg -90deg 0deg"
+            environment-image="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAAIABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAn/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AJVAA//Z"></model-viewer>
+        <div class="pvstate" id="pvState" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <aside class="card tray" aria-label="Tray">
+    <div class="cardhead">
+      <h2 class="cap">Tray</h2>
+      <div class="spacer"></div>
+      <span class="mono dim" id="trayCount">empty</span>
+    </div>
+    <div class="trayrow">
+      <button type="button" class="btn sm" id="saveTray">Save as…</button>
+      <select class="inp sm" id="openTray" aria-label="Open a saved tray"><option value="">Open…</option></select>
+      <button type="button" class="btn sm danger" id="clearTray">Clear</button>
+    </div>
+    <div class="traylist" id="trayList"></div>
+
+    <div class="export">
+      <div class="seg" role="group" aria-label="File type">
+        <button type="button" data-fmt="threemf" class="on">3MF, two colour</button>
+        <button type="button" data-fmt="stl">STL</button>
+      </div>
+      <button type="button" class="btn pri" id="exportBtn" disabled>Export</button>
+      <div class="exportnote" id="exportNote" aria-live="polite"></div>
+    </div>
+  </aside>
+</div>
+<!-- at the end, so everything it looks up is already on the page when it runs;
+     async: it never waits for the 3D viewer -->
+<script type="module" async src="catalog/app.js"></script>
+</body>
+</html>
