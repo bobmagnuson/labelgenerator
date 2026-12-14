@@ -307,6 +307,11 @@ These labels are specifically designed to fit the great models made by pred. See
 - [Gridfinity Bin with Printable Label (Parametric)](https://www.printables.com/model/592545-gridfinity-bin-with-printable-label-by-pred-parame)
 
 
+## Credits
+The code of this label generator, and the inspiration for the Catalog app
+built on it, come from [3DLG on MakerWorld](https://makerworld.com/en/@3DLG).
+
+
 ## How to Contribute
 Feel free to:
 - Add new options for mounting or design.
