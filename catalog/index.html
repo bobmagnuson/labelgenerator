@@ -32,6 +32,20 @@
     <h1>Label Generator</h1>
     <div class="sub">Pick a part, tick its sizes, collect them in the tray</div>
   </div>
+  <!-- droidfx.app's nav (site/src/components/site/SiteHeader.astro in the
+       DroidFX repo): change one, change the other. Absolute here so it works
+       served locally; the site's copy step (site/scripts/copy-label-generator.mjs)
+       makes them site paths. -->
+  <nav class="sitenav" aria-label="Site">
+    <a href="https://droidfx.app/features/">Features</a>
+    <a href="https://droidfx.app/guide/button-pad/">Guides</a>
+    <a href="https://droidfx.app/install/">Install</a>
+    <a href="https://droidfx.app/downloads/">Downloads</a>
+    <a href="https://droidfx.app/support/">Support</a>
+    <a href="https://droidfx.app/frame-builder/">Frame Builder</a>
+    <a href="https://droidfx.app/tray-designer/">Tray Designer</a>
+    <a href="https://droidfx.app/label-generator/" aria-current="page">Label Generator</a>
+  </nav>
   <div class="spacer"></div>
   <div class="state"><b>Local</b> · nothing uploaded</div>
 </header>

@@ -39,6 +39,16 @@ a { color: var(--accent); }
 .state { font: 11.5px var(--mono); color: var(--text-dim); background: var(--pill);
     border: 1px solid var(--pill-border); border-radius: 999px; padding: 5px 12px; white-space: nowrap; }
 .state b { color: var(--accent); font-weight: 600; }
+/* droidfx.app's nav, as the Tray Designer shows it. To keep the bar one row
+   as it narrows, the subtitle goes first, then the state pill, then the nav
+   (at the width where the site itself folds its nav into a Menu button). */
+.sitenav { display: flex; gap: 20px; min-width: 0; }
+.sitenav a { color: var(--text-dim); font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.sitenav a:hover { color: var(--text); }
+.sitenav a[aria-current] { color: var(--text); box-shadow: 0 2px 0 var(--accent); padding-bottom: 2px; }
+@media (max-width: 1560px) { .appname .sub { display: none; } }
+@media (max-width: 1340px) { .mast .state { display: none; } }
+@media (max-width: 1140px) { .sitenav { display: none; } .mast .state, .appname .sub { display: block; } }
 
 /* ---- columns ---- */
 .cols { display: flex; flex-wrap: wrap; gap: 16px; padding: 16px; align-items: flex-start; }
