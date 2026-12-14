@@ -307,6 +307,13 @@ These labels are specifically designed to fit the great models made by pred. See
 - [Gridfinity Bin with Printable Label (Parametric)](https://www.printables.com/model/592545-gridfinity-bin-with-printable-label-by-pred-parame)
 
 
+## Label Studio
+`label-studio/` is a separate desktop app (Python 3.11 + PySide6) that makes
+batches of bin labels, text plus icon, and exports multi-colour 3MF. Start it
+with `label-studio/run.bat`; see [its README](label-studio/README.md). It was
+moved here from the DroidFX repo on 2026-12-14.
+
+
 ## Credits
 The code of this label generator, and the inspiration for the Catalog app
 built on it, come from [3DLG on MakerWorld](https://makerworld.com/en/@3DLG).
