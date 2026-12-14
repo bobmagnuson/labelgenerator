@@ -48,11 +48,15 @@ Category = "Bolt"; // [Bolt, Nut, Washer, Standoff, Furniture, Bearing, Magnet, 
 diameter = "M4";  // free text, e.g. "1/4-20", "#8-32"
 // Used for bolts, standoffs (body without the thread stud), spacer washers (height),
 // wall anchors, heat set inserts, furniture hardware and threaded rods (0 = no length shown).
-// In mm, in 0.1 steps
+// In mm, in 0.1 steps. Imperial heat set inserts are measured in mm here too, the label
+// shows the length in inches (6.35 = 1/4").
 hardware_length = 24; // [0:0.1:150]
 // Fixed draws every part at a size that always fits the label (the length only shows in the text).
 // Real length scales the icon with hardware_length, long parts get a split icon.
 Icon_length = "Fixed"; // [Fixed, Real length]
+// Your own text under the icon in place of the size, e.g. "M3 brass" (leave empty to show the size).
+// Custom text labels use the custom text fields below instead.
+own_text = "";
 
 /* [Bolt (only used when Category is Bolt)] */
 Head  = "Pan head";  // [Socket head, Pan head, Mushroom head, Flat head, Countersunk, Hex head, Grub screw]
@@ -84,7 +88,7 @@ Bearing_type = "Ball bearing"; // [Ball bearing, Flanged bearing, Thrust bearing
 Magnet_type = "Disc"; // [Disc, Block, Ring, Countersunk, Sphere]
 
 /* [Other (only used when Category is Other)] */
-Other_type = "Wall anchor"; // [Wall anchor, Heat set insert, Threaded rod, Compression spring, Custom text, None]
+Other_type = "Wall anchor"; // [Wall anchor, Heat set insert, Imperial heat set insert, Threaded rod, Compression spring, Custom text, None]
 // Custom text, first line (only used when Other type is set to "Custom text")
 custom_text = "Custom";
 // Custom text, second line (leave empty to show the first line full size and centered)
@@ -153,13 +157,16 @@ Component = "";
 //            "size"      M5x16
 //            "diameter"  M5
 //            "optional"  M5x16, or M5 when hardware_length is 0
+//            "inch"      #4-40x1/4", the length (in mm) written in inches,
+//                        or #4-40 when hardware_length is 0
 //            "centered"  M5x16 in the middle, for parts without an icon
 //            "custom"    the custom text lines
 // gallery  the size the README picture is rendered at, [diameter] or
 //          [diameter, length]
 // Batch exporter: how many labels go side by side on the plate
 batch_columns = 3;
-// Per label custom text in the batch exporter, set by generate_multiple_labels
+// Per label custom text in the batch exporter, set by generate_multiple_labels.
+// For a hardware label the first line is its own text in place of the size.
 $custom_line1 = undef;
 $custom_line2 = undef;
 
@@ -178,6 +185,7 @@ parts = [
     ["Magnet",    "Sphere",              undef, "diameter", ["10"]],
     ["Other",     "Wall anchor",         undef, "size",     ["M6", 30]],
     ["Other",     "Heat set insert",     undef, "size",     ["M3", 5]],
+    ["Other",     "Imperial heat set insert", undef, "inch", ["#4-40", 6.35]],
     ["Other",     "Threaded rod",        1000,  "optional", ["M8", 1000]],
     ["Other",     "Compression spring",   16,   "size",     ["6", 20]],
     ["Other",     "Custom text",         undef, "custom",   []],
@@ -322,7 +330,8 @@ module generate_multiple_labels() {
                 part            = resolve_part(label_parameters[0]),
                 diameter        = label_parameters[1],
                 hardware_length = label_parameters[2],
-                // optional 4th and 5th entries: the custom text lines of this label
+                // optional 4th and 5th entries: the custom text lines of this label,
+                // or for a hardware label its own text in place of the size
                 $custom_line1   = len(label_parameters) > 3 ? label_parameters[3] : undef,
                 $custom_line2   = len(label_parameters) > 4 ? label_parameters[4] : undef
             );
@@ -476,6 +485,7 @@ module draw_icon(part, icon_len, width, height) {
     else if (key == "Magnet/Sphere")              Sphere_Magnet(icon_len, width, height);
     else if (key == "Other/Wall anchor")          Wall_Anchor(icon_len, width, height);
     else if (key == "Other/Heat set insert")      Heat_Set_Inserts(icon_len, width, height);
+    else if (key == "Other/Imperial heat set insert") Heat_Set_Inserts(icon_len, width, height);
     else if (key == "Other/Threaded rod")         Threaded_Rod(icon_len, width, height);
     else if (key == "Other/Compression spring")   Compression_Spring(icon_len, width, height);
     else if (key == "Other/Custom text")          ;  // the custom text is the whole label
@@ -491,14 +501,20 @@ module draw_icon(part, icon_len, width, height) {
 module part_text(category, type, diameter, hardware_length, height) {
     row   = part_row(category, type);
     style = (row == undef) ? "none" : row[3];
+    own   = is_undef($custom_line1) ? own_text : $custom_line1;
 
     if      (style == "none")     ;  // not a known part, draw_icon already warned
+    // your own text in place of the size, shrunk to fit when it is long
+    else if (style != "custom" && !is_blank(own))
+                                  fitted_line(own, style == "centered" ? 0 : -3, height);
     else if (style == "size")     size_text(diameter, hardware_length, height, size_head(category, type));
     else if (style == "diameter") diameter_text(diameter, height);
     else if (style == "optional") {
         if (hardware_length > 0) size_text(diameter, hardware_length, height, size_head(category, type));
         else                     diameter_text(diameter, height);
     }
+    else if (style == "inch")     fitted_line(hardware_length > 0 ? str(diameter, "x", inch_text(hardware_length))
+                                                          : diameter, -3, height);
     else if (style == "centered") centered_text(str(diameter, "x", hardware_length), height);
     else if (style == "custom")   custom_text_lines(is_undef($custom_line1) ? custom_text : $custom_line1,
                                                     is_undef($custom_line2) ? custom_text_line2 : $custom_line2,
@@ -1686,6 +1702,37 @@ module custom_text_line(line, vertical_offset, height) {
                  valign = "center",
                  halign = "center");
 }
+
+// One line of text at text_size, or smaller when it would run past the room
+// it has: the label between its holes, or what the icon leaves when it sits
+// on the left
+module fitted_line(line, y, height) {
+    room = is_undef($text_room) ? length - 7 : $text_room;
+    size = min(text_size, room / text_width(line, 1));
+    translate([0, y, height])
+        linear_extrude(height=text_height)
+            text(line,
+                 size   = size,
+                 font   = Font,
+                 valign = "center",
+                 halign = "center");
+}
+
+// A length in mm written in inches: a fraction when it is within 0.05 mm of
+// a 64th (6.35 is 1/4", 25.4 is 1"), else three decimals (3.43 is .135")
+function inch_text(mm) =
+    let (inch = mm / 25.4,
+         n64  = round(inch * 64))
+    (n64 > 0 && abs(inch * 64 - n64) < 0.13)
+        ? let (whole = floor(n64 / 64), rest = n64 % 64, g = gcd(rest, 64))
+          str(whole > 0 ? str(whole) : "",
+              (whole > 0 && rest > 0) ? " " : "",
+              rest > 0 ? str(rest / g, "/", 64 / g) : "",
+              "\"")
+        : let (t = round(inch * 1000), whole = floor(t / 1000), f = t % 1000)
+          str(whole > 0 ? str(whole) : "", ".", f < 10 ? "00" : f < 100 ? "0" : "", f, "\"");
+
+function gcd(a, b) = (b == 0) ? a : gcd(b, a % b);
 
 // true for an empty string or a string containing only spaces
 function is_blank(s, i = 0) =
